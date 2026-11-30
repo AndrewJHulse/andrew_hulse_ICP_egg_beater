@@ -41,7 +41,8 @@ class Game:
         self.img_dir = path.join(self.game_dir, 'images')
         # sound stuff
         self.snd_dir = path.join(self.game_dir, 'sounds')
-        self.pickup_snd = pg.mixer.Sound(path.join(self.snd_dir, "coin_pickup.mp3"))
+        self.pickup_snd = pg.mixer.Sound(path.join(self.snd_dir, "coin_pickup.wav"))
+        self.music_snd = pg.mixer.Sound(path.join(self.snd_dir, "background_music.mp3"))
 
         self.map = Map(path.join(self.game_dir, map))
 
@@ -72,7 +73,7 @@ class Game:
         self.all_coins = pg.sprite.Group()
         self.all_particles = pg.sprite.Group()
         self.all_tiles = pg.sprite.Group()
-        self.all_projectiles = pg.sprite.Group()
+        self.all_bullets = pg.sprite.Group()
 
 # all stuff on the map made
         for row, tiles in enumerate(self.map.data):
@@ -87,6 +88,8 @@ class Game:
             for col, tile in enumerate(tiles):
                 if tile == 'P':
                     self.player = Player(self, col, row)
+        # pg.mixer.music.load(path.join(self.snd_dir, "background_music.mp3"))
+        # pg.mixer.music.play(loops=-1)
 
     def run(self):
         while self.running:

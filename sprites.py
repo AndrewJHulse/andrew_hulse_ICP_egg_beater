@@ -110,6 +110,7 @@ class Player(Sprite):
         self.last_fire = 0
         # Ways to upgrade the player.
         self.dash_upgrade = 1
+        self.attack_speed = 1
         self.projectile_speed_mod = 1
         self.damage_mod = 1
 
@@ -137,7 +138,7 @@ class Player(Sprite):
         if keys[pg.K_q] and self.now - self.last_dash >= self.dash_time:
             self.dash_time = 3000 * self.dash_upgrade
             self.last_dash = self.now
-        if keys[pg.K_f] and self.now - self.last_fire >= self.fire_time:
+        if keys[pg.K_f] and self.now - self.last_fire >= self.fire_time * self.attack_speed:
             self.fire()
             self.last_fire = self.now
 
@@ -150,7 +151,7 @@ class Player(Sprite):
         angle = atan2(dx, dy)
         speed_x = PROJECTILE_SPEED * self.projectile_speed_mod * sin(angle)
         speed_y = PROJECTILE_SPEED * self.projectile_speed_mod * cos(angle)
-        Projectile(self.game, self.pos.x, self.pos.y, TILESIZE/4, TILESIZE/4, speed_x, speed_y)
+        Bullet(self.game, self.pos.x, self.pos.y, TILESIZE/4, TILESIZE/4, speed_x, speed_y)
 
     def load_image(self):
         self.idle_frames = self.spritesheet.get_image(0,0,TILESIZE, TILESIZE), self.spritesheet.get_image(TILESIZE,0,TILESIZE, TILESIZE)
@@ -201,7 +202,8 @@ class Player(Sprite):
 
         if hits:
             self.coins += 1
-            print(f"I have {self.coins} coins")
+            self.game.pickup_snd.play()
+            # print(f"I have {self.coins} coins")
             # spawns a bunch of particles
             for i in range(50):
                 Particle(self.game, hits[0].rect.x, hits[0].rect.y)
@@ -233,6 +235,8 @@ class Mob(Sprite):
         self.last_update = 0
         self.jumping = False
         self.moving = False
+        # Mob stats:
+        self.health = 5
         print("player instance created")
         self.load_images()
     def load_images(self):
@@ -278,10 +282,16 @@ class Mob(Sprite):
         self.hit_rect.centery = self.pos.y
         collide_with_enemies(self, self.game.all_mobs, 'y')
         self.rect.center = self.hit_rect.center
+        hits = pg.sprite.spritecollide(self, self.game.all_bullets, False)
+        if hits:
+            self.health = self.health - 1
+        if self.health <= 0:
+            self.kill()
+        print(self.health)
         
-class Projectile(Sprite):
+class Bullet(Sprite):
     def __init__(self, game, x, y, w, h, sx, sy):
-        self.groups = game.all_sprites, game.all_projectiles
+        self.groups = game.all_sprites, game.all_bullets
         Sprite.__init__(self, self.groups)
         self.game = game
         self.image = pg.Surface((w,h))
@@ -297,7 +307,7 @@ class Projectile(Sprite):
     def update(self):
         self.rect.x += self.speed_x
         self.rect.y += self.speed_y
-        hits = pg.sprite.spritecollide(self, self.game.all_mobs, True)
+        hits = pg.sprite.spritecollide(self, self.game.all_mobs, False)
         if self.rect.y < 0 or self.rect.y > HEIGHT or hits:
             self.kill()
 
