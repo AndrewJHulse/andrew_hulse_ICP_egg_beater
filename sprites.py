@@ -100,7 +100,6 @@ class Player(Sprite):
         self.current_frame = 0
         self.last_update = 0
         # states of the player.
-        self.jumping = False
         self.moving = False
         self.coins = 0
         # cooldowns.
@@ -158,7 +157,7 @@ class Player(Sprite):
     def animate(self):
         # use the time element to get the current time
         now = pg.time.get_ticks()
-        if not self.jumping and not self.moving:
+        if not self.moving:
             if now - self.last_update > 350:
                 self.last_update = now
                 self.current_frame = (self.current_frame + 1) % len(self.idle_frames)
@@ -174,8 +173,6 @@ class Player(Sprite):
                 self.image = self.moving_frames[self.current_frame]
                 self.rect = self.image.get_rect()
                 self.rect.bottom = bottom
-    def jump(self):
-        pass
     # Updates the game every frame to check for collision, animation, inputs, etc.
     def update(self):
         # the gravity doesnt really work
@@ -233,17 +230,22 @@ class Mob(Sprite):
         self.hit_rect = MOB_HIT_RECT
         self.current_frame = 0
         self.last_update = 0
-        self.jumping = False
         self.moving = False
         # Mob stats:
-        self.health = 5
+        self.health_multiplier = 1
+        self.health = 15 * self.health_multiplier
+        self.last_hit = 0
+        # Current time
+        self.now = pg.time.get_ticks()
         print("player instance created")
         self.load_images()
+
+
     def load_images(self):
             self.idle_frames = [self.spritesheet.get_image(64,0, TILESIZE,TILESIZE), self.spritesheet.get_image(96,0, TILESIZE,TILESIZE)]
     def animate(self):
             now = pg.time.get_ticks()
-            if not self.jumping and not self.moving:
+            if not self.moving:
                 # this determines when to display the next frame
                 if now - self.last_update > 350:
                     self.last_update = now
@@ -282,12 +284,15 @@ class Mob(Sprite):
         self.hit_rect.centery = self.pos.y
         collide_with_enemies(self, self.game.all_mobs, 'y')
         self.rect.center = self.hit_rect.center
+        self.now = pg.time.get_ticks()
         hits = pg.sprite.spritecollide(self, self.game.all_bullets, False)
-        if hits:
+        if hits and self.now - self.last_hit >= IMMUNITY_TIME:
             self.health = self.health - 1
+            self.last_hit = self.now
+            print(self.health)
         if self.health <= 0:
             self.kill()
-        print(self.health)
+
         
 class Bullet(Sprite):
     def __init__(self, game, x, y, w, h, sx, sy):
@@ -303,12 +308,16 @@ class Bullet(Sprite):
         self.rect.y = y
         self.speed_x = sx
         self.speed_y = sy
-        self.fired = False
+        # bullet stats
+        self.max_pierce = 2
+        self.pierce = 0
     def update(self):
         self.rect.x += self.speed_x
         self.rect.y += self.speed_y
         hits = pg.sprite.spritecollide(self, self.game.all_mobs, False)
-        if self.rect.y < 0 or self.rect.y > HEIGHT or hits:
+        if hits:
+            self.pierce += 1
+        if self.rect.y < 0 or self.rect.y > HEIGHT or self.pierce >= self.max_pierce:
             self.kill()
 
 
