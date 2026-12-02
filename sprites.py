@@ -101,6 +101,7 @@ class Player(Sprite):
         self.last_update = 0
         # states of the player.
         self.moving = False
+        self.ar = False
         self.coins = 0
         # cooldowns.
         self.dash_time = 3000
@@ -196,10 +197,16 @@ class Player(Sprite):
         self.pos += self.vel * self.game.dt + 0.5 * self.acc * (self.game.dt ** 2)
         hits = pg.sprite.spritecollide(self, self.game.all_coins, True)
         self.now = pg.time.get_ticks()
+        if self.ar:
+            self.attack_speed *= 0.5
+            self.projectile_speed_mod *= 2
+            self.damage_mod *= 3
+            self.ar = False
 
         if hits:
             self.coins += 1
             self.game.pickup_snd.play()
+            self.ar = True
             # print(f"I have {self.coins} coins")
             # spawns a bunch of particles
             for i in range(50):
@@ -290,6 +297,8 @@ class Mob(Sprite):
             self.health = self.health - 1
             self.last_hit = self.now
             print(self.health)
+        if not self.now - self.last_hit >= IMMUNITY_TIME:
+            self.vel = 0
         if self.health <= 0:
             self.kill()
 

@@ -64,9 +64,9 @@ class Game:
                 print("high score is zero")
 # all sprites being instantiated
     def new(self):
-        
         # all the Class sprite groups
-        self.load_data('level1.txt')
+        random_map = randint(1, 4)
+        self.load_data('level'+str(5)+'.txt')
         self.all_sprites = pg.sprite.Group()
         self.all_walls = pg.sprite.Group()
         self.all_mobs = pg.sprite.Group()
@@ -82,14 +82,14 @@ class Game:
                     Wall(self, col, row)
                 if tile == 'M':
                     Mob(self, col, row)
-                if tile == 'C':
+                if tile == 'G':
                     Coin(self, col, row)
         for row, tiles in enumerate(self.map.data):
             for col, tile in enumerate(tiles):
                 if tile == 'P':
                     self.player = Player(self, col, row)
-        # pg.mixer.music.load(path.join(self.snd_dir, "background_music.mp3"))
-        # pg.mixer.music.play(loops=-1)
+        pg.mixer.music.load(path.join(self.snd_dir, "background_music.mp3"))
+        pg.mixer.music.play(loops=-1)
 
     def run(self):
         while self.running:
