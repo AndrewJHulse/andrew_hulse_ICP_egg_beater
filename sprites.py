@@ -90,6 +90,7 @@ class Player(Sprite):
         self.image = pg.Surface((TILESIZE,TILESIZE))
         self.image.set_colorkey(BLACK)
         self.rect = self.image.get_rect()
+        
         # player motion
         self.vel = vec(0,0)
         self.acc = vec(0,0)
@@ -102,7 +103,7 @@ class Player(Sprite):
         # states of the player.
         self.moving = False
         self.ar = False
-        self.coins = 0
+        self.coins = self.game.saved_coins
         # cooldowns.
         self.dash_time = 3000
         self.last_dash = 0
@@ -113,6 +114,9 @@ class Player(Sprite):
         self.attack_speed = 1
         self.projectile_speed_mod = 1
         self.damage_mod = 1
+        # Player stats
+        self.health = PLAYER_HEALTH
+        self.last_hit = 0
 
 
     # gets player input
@@ -151,7 +155,7 @@ class Player(Sprite):
         angle = atan2(dx, dy)
         speed_x = PROJECTILE_SPEED * self.projectile_speed_mod * sin(angle)
         speed_y = PROJECTILE_SPEED * self.projectile_speed_mod * cos(angle)
-        Bullet(self.game, self.pos.x, self.pos.y, TILESIZE/4, TILESIZE/4, speed_x, speed_y)
+        Bullet(self.game, self.pos.x, self.pos.y, TILESIZE/4, TILESIZE/4, speed_x, speed_y, BULLET_DAMAGE*self.damage_mod)
 
     def load_image(self):
         self.idle_frames = self.spritesheet.get_image(0,0,TILESIZE, TILESIZE), self.spritesheet.get_image(TILESIZE,0,TILESIZE, TILESIZE)
@@ -180,6 +184,7 @@ class Player(Sprite):
         # gravity or no gravity
         self.acc = vec(0,0)
         #self.acc = vec(0,9.8)
+        self.now = pg.time.get_ticks() # getting current time in ticks
         self.get_keys()
         self.acc.x += self.vel.x * self.cofric
         # side scroller fric
@@ -206,7 +211,8 @@ class Player(Sprite):
         if hits:
             self.coins += 1
             self.game.pickup_snd.play()
-            self.ar = True
+            if self.coins > 5:
+                self.ar = True
             # print(f"I have {self.coins} coins")
             # spawns a bunch of particles
             for i in range(50):
@@ -218,6 +224,13 @@ class Player(Sprite):
         self.hit_rect.centery = self.pos.y
         collide_with_walls(self, self.game.all_walls, 'y')
         self.rect.center = self.hit_rect.center
+        self.now = pg.time.get_ticks()
+        if self.now - self.last_hit >= PLAYER_IMMUNITY:
+            if pg.sprite.spritecollide(self, self.game.all_mobs, False, collide_hit_rect):
+                self.health -= MOB_DAMAGE
+                self.last_hit = self.now 
+                if self.health <= 0:
+                    self.game.game_over()
 
 # class for the enemy/evil sponge bob:
 class Mob(Sprite):
@@ -234,12 +247,14 @@ class Mob(Sprite):
         self.speed = 100
         self.vel = vec(0,0)
         self.pos = vec(x,y) * TILESIZE
-        self.hit_rect = MOB_HIT_RECT
+        # used Claude to fix this problem because I didnt know the best way to fix the problem I found (.copy())
+        self.hit_rect = MOB_HIT_RECT.copy()
+        self.hit_rect.center = self.pos
         self.current_frame = 0
         self.last_update = 0
         self.moving = False
         # Mob stats:
-        self.health_multiplier = 1
+        self.health_multiplier = 1 + MOB_HEALTH_BUFF * (self.game.wave - 1)
         self.health = 15 * self.health_multiplier
         self.last_hit = 0
         # Current time
@@ -276,7 +291,13 @@ class Mob(Sprite):
         if direction.length() > 0:
             direction = direction.normalize()
         self.vel = direction
-    
+
+    def take_damage(self, damage):
+        self.health -= damage
+        self.last_hit = pg.time.get_ticks()
+        if self.health <= 0:
+            self.kill()
+
     def update(self):
         self.animate()
         self.follow(self.game.player)
@@ -287,24 +308,16 @@ class Mob(Sprite):
         collide_with_walls(self, self.game.all_walls, 'y')
         self.rect.center = self.hit_rect.center
         self.hit_rect.centerx = self.pos.x
-        collide_with_enemies(self, self.game.all_mobs, 'x')
-        self.hit_rect.centery = self.pos.y
-        collide_with_enemies(self, self.game.all_mobs, 'y')
-        self.rect.center = self.hit_rect.center
+        # collide_with_enemies(self, self.game.all_mobs, 'x')
+        # self.hit_rect.centery = self.pos.y
+        # collide_with_enemies(self, self.game.all_mobs, 'y')
+        # self.rect.center = self.hit_rect.center
         self.now = pg.time.get_ticks()
         hits = pg.sprite.spritecollide(self, self.game.all_bullets, False)
-        if hits and self.now - self.last_hit >= IMMUNITY_TIME:
-            self.health = self.health - 1
-            self.last_hit = self.now
-            print(self.health)
-        if not self.now - self.last_hit >= IMMUNITY_TIME:
-            self.vel = 0
-        if self.health <= 0:
-            self.kill()
 
         
 class Bullet(Sprite):
-    def __init__(self, game, x, y, w, h, sx, sy):
+    def __init__(self, game, x, y, w, h, sx, sy, damage):
         self.groups = game.all_sprites, game.all_bullets
         Sprite.__init__(self, self.groups)
         self.game = game
@@ -318,16 +331,20 @@ class Bullet(Sprite):
         self.speed_x = sx
         self.speed_y = sy
         # bullet stats
+        self.damage = damage
+        # Used AI to find out how to make the pierccing work more effectively
         self.max_pierce = 2
-        self.pierce = 0
+        self.hit_mobs = set()
+
     def update(self):
         self.rect.x += self.speed_x
         self.rect.y += self.speed_y
-        hits = pg.sprite.spritecollide(self, self.game.all_mobs, False)
-        if hits:
-            self.pierce += 1
-        if self.rect.y < 0 or self.rect.y > HEIGHT or self.pierce >= self.max_pierce:
-            self.kill()
+        for mob in pg.sprite.spritecollide(self,self.game.all_mobs, False):
+            if mob not in self.hit_mobs:
+                self.hit_mobs.add(mob)
+                mob.take_damage(self.damage)
+            if len(self.hit_mobs) >= self.max_pierce or pg.sprite.spritecollideany(self,self.game.all_walls) or not self.game.screen.get_rect().colliderect(self.rect):
+                self.kill()
 
 
 class Particle(Sprite):
@@ -336,7 +353,7 @@ class Particle(Sprite):
         Sprite.__init__(self, self.groups)
         self.game = game
         self.image = pg.Surface((TILESIZE/4,TILESIZE/4))
-        self.image.fill(YELLOW)
+        self.image.fill(GRAY)
         self.rect = self.image.get_rect()
         self.vel = vec(randint(-180, 180),randint(-180, 180))
         self.pos = vec(x,y)
@@ -375,7 +392,7 @@ class Coin(Sprite):
         Sprite.__init__(self, self.groups)
         self.game = game
         self.image = pg.Surface((TILESIZE, TILESIZE))
-        pg.draw.circle(self.image, GOLD, (TILESIZE/2, TILESIZE/2), TILESIZE/2)
+        pg.draw.circle(self.image, GRAY, (TILESIZE/2, TILESIZE/2), TILESIZE/2)
         # pg.draw.ellipse(self.image, GOLD, (TILESIZE/2, TILESIZE/2), TILESIZE/2)
         self.image.set_colorkey(BLACK)
         # self.image.fill(GOLD)
