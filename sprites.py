@@ -102,6 +102,7 @@ class Player(Sprite):
         self.last_update = 0
         # states of the player.
         self.moving = False
+        self.firing = False
         self.ar = False
         self.coins = self.game.saved_coins
         # cooldowns.
@@ -123,28 +124,33 @@ class Player(Sprite):
     def get_keys(self):
 
         keys = pg.key.get_pressed()
-        if keys[pg.K_w]:
-            self.acc.y = -PLAYER_ACC
+        if not self.firing:
+            if keys[pg.K_w]:
+                self.acc.y = -PLAYER_ACC
+                if keys[pg.K_q] and self.now - self.last_dash >= self.dash_time:
+                    self.vel.y = -DASH_SPEED
+            if keys[pg.K_a]:
+                self.acc.x = -PLAYER_ACC
+                if keys[pg.K_q] and self.now - self.last_dash >= self.dash_time:
+                    self.vel.x = -DASH_SPEED
+            if keys[pg.K_s]:
+                self.acc.y = PLAYER_ACC
+                if keys[pg.K_q] and self.now - self.last_dash >= self.dash_time:
+                    self.vel.y = DASH_SPEED
+            if keys[pg.K_d]:
+                self.acc.x = PLAYER_ACC
+                if keys[pg.K_q] and self.now - self.last_dash >= self.dash_time:
+                    self.vel.x = DASH_SPEED
             if keys[pg.K_q] and self.now - self.last_dash >= self.dash_time:
-                self.vel.y = -DASH_SPEED
-        if keys[pg.K_a]:
-            self.acc.x = -PLAYER_ACC
-            if keys[pg.K_q] and self.now - self.last_dash >= self.dash_time:
-                self.vel.x = -DASH_SPEED
-        if keys[pg.K_s]:
-            self.acc.y = PLAYER_ACC
-            if keys[pg.K_q] and self.now - self.last_dash >= self.dash_time:
-                self.vel.y = DASH_SPEED
-        if keys[pg.K_d]:
-            self.acc.x = PLAYER_ACC
-            if keys[pg.K_q] and self.now - self.last_dash >= self.dash_time:
-                self.vel.x = DASH_SPEED
-        if keys[pg.K_q] and self.now - self.last_dash >= self.dash_time:
-            self.dash_time = 3000 * self.dash_upgrade
-            self.last_dash = self.now
+                self.dash_time = 3000 * self.dash_upgrade
+                self.last_dash = self.now
         if keys[pg.K_f] and self.now - self.last_fire >= self.fire_time * self.attack_speed:
             self.fire()
             self.last_fire = self.now
+        if keys[pg.K_f]:
+            self.firing = True
+        else:
+            self.firing = False
 
     def fire(self):
         mpos = pg.mouse.get_pos()
@@ -231,6 +237,8 @@ class Player(Sprite):
                 self.last_hit = self.now 
                 if self.health <= 0:
                     self.game.game_over()
+        if self.rect.left > WIDTH:
+            self.rect.right = 1
 
 # class for the enemy/evil sponge bob:
 class Mob(Sprite):
@@ -254,7 +262,7 @@ class Mob(Sprite):
         self.last_update = 0
         self.moving = False
         # Mob stats:
-        self.health_multiplier = 1 + MOB_HEALTH_BUFF * (self.game.wave - 1)
+        self.health_multiplier = 1 + MOB_HEALTH_INCREASE * (self.game.wave - 1)
         self.health = 15 * self.health_multiplier
         self.last_hit = 0
         # Current time
@@ -289,7 +297,7 @@ class Mob(Sprite):
         # make the player follow the given object
         direction = vec(obj.rect.centerx - self.rect.centerx, obj.rect.centery - self.rect.centery)
         if direction.length() > 0:
-            direction = direction.normalize()
+            direction = direction.normalize() * MOB_SPEED
         self.vel = direction
 
     def take_damage(self, damage):

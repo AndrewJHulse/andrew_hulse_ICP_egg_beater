@@ -150,7 +150,7 @@ class Game:
         self.all_sprites.draw(self.screen)
         self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, BLACK, 110, 0)
         self.draw_text(f"Wave:{self.wave} ", 24, BLACK, WIDTH-100, 0)
-        self.draw_text(f"Gun Pieces:{self.player.coins}/6 ", 24, BLACK, WIDTH-300, 0)
+        self.draw_text(f"Egg Shells:{self.player.coins}/6 ", 24, BLACK, WIDTH-300, 0)
         # self.draw_text(f"High score:{self.highscore} ", 24, WHITE, WIDTH/2, HEIGHT/11)
         pg.display.flip()
     def game_over(self):
@@ -158,7 +158,7 @@ class Game:
         self.wave = 1
         self.saved_coins = 0
         self.wave_complete
-    # used ai to help me make a health bar.
+    # used ai to help me make a health bar but like it doesn't really work.
     def health_bar(self, x, y, w, h, pct, color):
         pct = max(0, min(pct, 1))
         pg.draw.rect(self.screen, DARK_GRAY, (x, y, w, h))
