@@ -238,7 +238,8 @@ class Player(Sprite):
                 if self.health <= 0:
                     self.game.game_over()
         if self.rect.left > WIDTH:
-            self.rect.right = 1
+            self.rect.left = 1-TILESIZE
+
 
 # class for the enemy/evil sponge bob:
 class Mob(Sprite):
