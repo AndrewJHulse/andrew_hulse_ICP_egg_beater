@@ -51,6 +51,7 @@ class Game:
         self.img_dir = path.join(self.game_dir, 'images')
         # sound stuff
         self.snd_dir = path.join(self.game_dir, 'sounds')
+        self.shoot_snd = pg.mixer.Sound(path.join(self.snd_dir, "shooting_sound.wav"))
         self.pickup_snd = pg.mixer.Sound(path.join(self.snd_dir, "coin_pickup.wav"))
         self.music_snd = pg.mixer.Sound(path.join(self.snd_dir, "background_music.mp3"))
 
@@ -151,22 +152,47 @@ class Game:
         self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, BLACK, 110, 0)
         self.draw_text(f"Wave:{self.wave} ", 24, BLACK, WIDTH-100, 0)
         self.draw_text(f"Egg Shells:{self.player.coins}/6 ", 24, BLACK, WIDTH-300, 0)
+        self.draw_text(f"Health:{self.player.health} ", 24, BLACK, WIDTH-500, 0)
         # self.draw_text(f"High score:{self.highscore} ", 24, WHITE, WIDTH/2, HEIGHT/11)
         pg.display.flip()
-    def game_over(self):
-        # lose the game
-        self.wave = 1
-        self.saved_coins = 0
-        self.wave_complete
-    # used ai to help me make a health bar but like it doesn't really work.
-    def health_bar(self, x, y, w, h, pct, color):
-        pct = max(0, min(pct, 1))
-        pg.draw.rect(self.screen, DARK_GRAY, (x, y, w, h))
-        pg.draw.rect(self.screen, color, (x, y, w * pct, h))
-        pg.draw.rect(self.screen, BLACK, (x, y, w, h), 2)
+
+    # makes the starting screen
+    def show_start_screen(self):
+        # add music for start screen here...
+        self.screen.fill(BLACK)
+        self.draw_text("Eg", 48, WHITE, WIDTH/2, HEIGHT/2-120)
+        self.draw_text("Press any key to start", 30, WHITE, WIDTH/2, HEIGHT/2+60)
+        self.draw_text("Pressing F fires your eg cannon, Q to dash, and wasd to move. Egg shots follow cursor.", 30, WHITE, WIDTH/2, HEIGHT/2+120)
+        self.draw_text("Collect 6 egg shells to get a temporary egg-k-47.", 30, WHITE, WIDTH/2, HEIGHT/2-60)
+        self.draw_text("Collect the egg shells to move onto the next wave", 30, WHITE, WIDTH/2, HEIGHT/2)
+        pg.display.flip()
+        self.wait_for_key()
+
+    # makes the end screen
+    def show_go_screen(self):
+        self.screen.fill(BLACK)
+        self.draw_text("GAME OVER", 100, RED, WIDTH / 2, HEIGHT / 2)
+        self.draw_text("Press a key to restart", 75, WHITE, WIDTH / 2, HEIGHT * 3 / 4)
+        pg.display.flip()
+        self.wait_for_key()
+
+    # waits for a key to be pressed and then does something
+    def wait_for_key(self):
+        pg.event.wait()
+        waiting = True
+        while waiting:
+            self.clock.tick(FPS)
+            for event in pg.event.get():
+                if event.type == pg.QUIT:
+                    waiting = False
+                    self.quit()
+                if event.type == pg.KEYUP:
+                    waiting = False
 
 if __name__ == "__main__":
     g = Game()
+
+g.show_start_screen()
 
 while g.running:
     g.new()

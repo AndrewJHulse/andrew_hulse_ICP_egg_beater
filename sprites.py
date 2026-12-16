@@ -147,6 +147,7 @@ class Player(Sprite):
         if keys[pg.K_f] and self.now - self.last_fire >= self.fire_time * self.attack_speed:
             self.fire()
             self.last_fire = self.now
+            self.game.shoot_snd.play()
         if keys[pg.K_f]:
             self.firing = True
         else:
@@ -236,9 +237,10 @@ class Player(Sprite):
                 self.health -= MOB_DAMAGE
                 self.last_hit = self.now 
                 if self.health <= 0:
-                    self.game.game_over()
-        if self.rect.left > WIDTH:
-            self.rect.left = 1-TILESIZE
+                    self.game.show_go_screen()
+                    self.game.wave = 1
+                    self.health = 20
+                    self.game.wave_complete = True
 
 
 # class for the enemy/evil sponge bob:
