@@ -8,10 +8,11 @@ Input - keys, buttons, voice, mouse, touch, breath, movement, joysick
 Process - input processed (direction of control, magnitude)
 Output - Draw new frames, pixels, sound, haptics (senses)
 
-GOALS: Beat a bunch of bosses in a row
-RULES: Don't die by the bosses can't leave the map
-FEEDBACK: pressing q makes the character dash, using wasd for movement, 
-FREEDOM: 
+GOALS: Beat a bunch of enemies in a row
+RULES: Don't die by the enemies, can't leave the map
+FEEDBACK: pressing q makes the character dash, using wasd for movement, pressing f shoots
+FREEDOM: Can shoot, move around, and collect egg shells
+Some AI was used on the parts with comments saying I used AI.
 '''
 
 import pygame as pg
@@ -159,10 +160,12 @@ class Game:
     # makes the starting screen
     def show_start_screen(self):
         # add music for start screen here...
-        self.screen.fill(BLACK)
-        self.draw_text("Eg", 48, WHITE, WIDTH/2, HEIGHT/2-120)
+        self.screen.fill(DARK_GRAY)
+        self.draw_text("Egg Beater", 150, WHITE, WIDTH/2, HEIGHT/2-240)
         self.draw_text("Press any key to start", 30, WHITE, WIDTH/2, HEIGHT/2+60)
         self.draw_text("Pressing F fires your eg cannon, Q to dash, and wasd to move. Egg shots follow cursor.", 30, WHITE, WIDTH/2, HEIGHT/2+120)
+        self.draw_text("The Eemies also get stronger and faster every wave while you also get faster", 30, WHITE, WIDTH/2, HEIGHT/2+180)
+        self.draw_text("Good Luck Have Fun!", 30, WHITE, WIDTH/2, HEIGHT/2+240)
         self.draw_text("Collect 6 egg shells to get a temporary egg-k-47.", 30, WHITE, WIDTH/2, HEIGHT/2-60)
         self.draw_text("Collect the egg shells to move onto the next wave", 30, WHITE, WIDTH/2, HEIGHT/2)
         pg.display.flip()
@@ -171,7 +174,7 @@ class Game:
     # makes the end screen
     def show_go_screen(self):
         self.screen.fill(BLACK)
-        self.draw_text("GAME OVER", 100, RED, WIDTH / 2, HEIGHT / 2)
+        self.draw_text("YOU'VE BEEN CRACKED", 100, RED, WIDTH / 2, HEIGHT / 2)
         self.draw_text("Press a key to restart", 75, WHITE, WIDTH / 2, HEIGHT * 3 / 4)
         pg.display.flip()
         self.wait_for_key()

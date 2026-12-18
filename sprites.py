@@ -111,13 +111,16 @@ class Player(Sprite):
         self.fire_time = 250
         self.last_fire = 0
         # Ways to upgrade the player.
-        self.dash_upgrade = 1
+        self.speed_mod = 1 + SPEED_INCREASE * (self.game.wave - 1) # makes the player's speed increase every wave
         self.attack_speed = 1
         self.projectile_speed_mod = 1
         self.damage_mod = 1
         # Player stats
         self.health = PLAYER_HEALTH
         self.last_hit = 0
+        
+        # Mob damage increase
+        self.mob_damage_mod = 1 + MOB_DAMAGE_INCREASE * (self.game.wave - 1) # makes the mob's damage increase every wave
 
 
     # gets player input
@@ -126,23 +129,23 @@ class Player(Sprite):
         keys = pg.key.get_pressed()
         if not self.firing:
             if keys[pg.K_w]:
-                self.acc.y = -PLAYER_ACC
+                self.acc.y = -PLAYER_ACC * self.speed_mod
                 if keys[pg.K_q] and self.now - self.last_dash >= self.dash_time:
                     self.vel.y = -DASH_SPEED
             if keys[pg.K_a]:
-                self.acc.x = -PLAYER_ACC
+                self.acc.x = -PLAYER_ACC * self.speed_mod
                 if keys[pg.K_q] and self.now - self.last_dash >= self.dash_time:
                     self.vel.x = -DASH_SPEED
             if keys[pg.K_s]:
-                self.acc.y = PLAYER_ACC
+                self.acc.y = PLAYER_ACC * self.speed_mod
                 if keys[pg.K_q] and self.now - self.last_dash >= self.dash_time:
                     self.vel.y = DASH_SPEED
             if keys[pg.K_d]:
-                self.acc.x = PLAYER_ACC
+                self.acc.x = PLAYER_ACC * self.speed_mod
                 if keys[pg.K_q] and self.now - self.last_dash >= self.dash_time:
                     self.vel.x = DASH_SPEED
             if keys[pg.K_q] and self.now - self.last_dash >= self.dash_time:
-                self.dash_time = 3000 * self.dash_upgrade
+                self.dash_time = DASH_CD
                 self.last_dash = self.now
         if keys[pg.K_f] and self.now - self.last_fire >= self.fire_time * self.attack_speed:
             self.fire()
@@ -209,12 +212,13 @@ class Player(Sprite):
         self.pos += self.vel * self.game.dt + 0.5 * self.acc * (self.game.dt ** 2)
         hits = pg.sprite.spritecollide(self, self.game.all_coins, True)
         self.now = pg.time.get_ticks()
+        # gives the egg-k-47 after collecting enough shells
         if self.ar:
             self.attack_speed *= 0.5
             self.projectile_speed_mod *= 2
             self.damage_mod *= 3
             self.ar = False
-
+        # collects egg shells
         if hits:
             self.coins += 1
             self.game.pickup_snd.play()
@@ -225,22 +229,31 @@ class Player(Sprite):
             for i in range(50):
                 Particle(self.game, hits[0].rect.x, hits[0].rect.y)
                 hits[0].kill()
-
+        # collisions
         self.hit_rect.centerx = self.pos.x
         collide_with_walls(self, self.game.all_walls, 'x')
         self.hit_rect.centery = self.pos.y
         collide_with_walls(self, self.game.all_walls, 'y')
         self.rect.center = self.hit_rect.center
         self.now = pg.time.get_ticks()
+        # gives immunity frames
         if self.now - self.last_hit >= PLAYER_IMMUNITY:
             if pg.sprite.spritecollide(self, self.game.all_mobs, False, collide_hit_rect):
-                self.health -= MOB_DAMAGE
+                self.health -= MOB_DAMAGE * self.mob_damage_mod
                 self.last_hit = self.now 
                 if self.health <= 0:
                     self.game.show_go_screen()
                     self.game.wave = 1
                     self.health = 20
                     self.game.wave_complete = True
+        if self.rect.left >= WIDTH:
+            self.pos = vec(WIDTH/2,((HEIGHT/2)+TILESIZE))
+        if self.rect.right <= 0:
+            self.pos = vec(WIDTH/2,((HEIGHT/2)+TILESIZE))
+        if self.rect.top >= HEIGHT:
+            self.pos = vec(WIDTH/2,((HEIGHT/2)+TILESIZE))
+        if self.rect.bottom <= 0:
+            self.pos = vec(WIDTH/2,((HEIGHT/2)+TILESIZE))
 
 
 # class for the enemy/evil sponge bob:
@@ -265,7 +278,8 @@ class Mob(Sprite):
         self.last_update = 0
         self.moving = False
         # Mob stats:
-        self.health_multiplier = 1 + MOB_HEALTH_INCREASE * (self.game.wave - 1)
+        self.health_multiplier = 1 + MOB_HEALTH_INCREASE * (self.game.wave - 1) # makes the mob's health increase every wave
+        self.speed_multiplier = 1 + MOB_SPEED_INCREASE * (self.game.wave - 1) # makes the mob's speed increase every wave
         self.health = 15 * self.health_multiplier
         self.last_hit = 0
         # Current time
@@ -300,9 +314,9 @@ class Mob(Sprite):
         # make the player follow the given object
         direction = vec(obj.rect.centerx - self.rect.centerx, obj.rect.centery - self.rect.centery)
         if direction.length() > 0:
-            direction = direction.normalize() * MOB_SPEED
+            direction = direction.normalize() * MOB_SPEED * self.speed_multiplier
         self.vel = direction
-
+# takes damage from the player/bullet
     def take_damage(self, damage):
         self.health -= damage
         self.last_hit = pg.time.get_ticks()
