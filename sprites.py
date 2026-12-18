@@ -244,7 +244,9 @@ class Player(Sprite):
                 if self.health <= 0:
                     self.game.show_go_screen()
                     self.game.wave = 1
-                    self.health = 20
+                    self.health = PLAYER_HEALTH
+                    self.coins = 0
+                    self.game.saved_coins = 0
                     self.game.wave_complete = True
         if self.rect.left >= WIDTH:
             self.pos = vec(WIDTH/2,((HEIGHT/2)+TILESIZE))
